@@ -3959,5 +3959,96 @@ applyTheme(localStorage.getItem('theme') || 'system');
 })();
 </script>
 
+<!-- Вставить целиком перед </body>, после основного <script> -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700&display=swap">
+<style>
+/* ===== Новый дизайн ===== */
+:root{--bg-base:#f3f5f9;--surface:#fff;--text:#152033;--text-secondary:#596579;--text-tertiary:#8a94a6;--accent:#1d55c4;--accent-hover:#17459f;--separator:#e6e9f0;--gray-bg:#edf0f6;--radius-card:18px;--tab-accent:var(--text)}
+html[data-theme=dark]{--bg-base:#0d121c;--surface:#171e2b;--text:#eef2f9;--text-secondary:#a7b1c2;--text-tertiary:#737e91;--accent:#76a5ff;--accent-hover:#99bcff;--separator:#283143;--gray-bg:#222b3b}
+html,body{font-family:'Golos Text',system-ui,sans-serif;letter-spacing:0}
+body::before{display:none}
+.group,.login-card,.header,.popover,.tab-bar,.skeleton{background:var(--surface);border:1px solid var(--separator);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.group{animation:none;margin-bottom:14px}
+.header{border-radius:16px;top:8px}
+.page-title,body.scrolled .page-title{position:static;background:none;padding:24px 20px 14px}
+.page-title h1,body.scrolled .page-title h1{font-size:28px;color:var(--text)}
+body.scrolled .page-title p{opacity:1;max-height:30px}
+.group-header,.group-picker-faculty,.faculty-header,.faculty-subheader,.link-category,.social-label,.stat-cell .lbl,.hero-card .lbl,.hero-card .lbl2,.gb-section-title,.subject-exam{text-transform:none;letter-spacing:0}
+.group-header{font-size:17px;color:var(--text)}
+.hero-card{background:#1d4fb4;box-shadow:none}
+.hero-card .big{font-size:48px;overflow-wrap:anywhere}
+.login-card .logo,.header .brand .dot{background:#1d4fb4;box-shadow:none}
+html[data-theme=dark] .btn,html[data-theme=dark] .tab-bar button.active,html[data-theme=dark] #login-btn{color:#0d121c}
+.journal th.name-col,.journal td.name-col,.journal thead th,.journal thead th.name-col,html[data-theme=dark] .journal thead th,html[data-theme=dark] .journal thead th.name-col{background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none}
+.journal tbody tr.self-row td,.journal tbody tr.self-row td.name-col{background:var(--gray-bg)}
+.tab-bar{border-radius:20px;padding:6px;gap:2px;bottom:calc(8px + env(safe-area-inset-bottom));width:max-content;max-width:calc(100vw - 16px)}
+.tab-bar button{flex-direction:column;gap:3px;min-width:64px;padding:8px 6px;border-radius:14px;font-size:11px;font-weight:600;flex-shrink:0}
+.schedule-row.now{background:var(--gray-bg);box-shadow:inset 4px 0 var(--accent)}
+.now-label{color:var(--accent);font-weight:700;font-size:13px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;padding:12px 20px;font-size:13px}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend .status-badge{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;color:#fff;font-weight:700}
+.services{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;background:none;border:0;overflow:visible}
+.services .group-header{display:none}
+.services .row{flex-direction:column;align-items:flex-start;background:var(--surface);border:1px solid var(--separator);border-radius:18px}
+.services .chevron{display:none}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media(max-width:700px){.popover-overlay{align-items:flex-end;padding:0}.popover{width:100%;min-width:0!important;max-width:none!important;border-radius:24px 24px 0 0;max-height:85vh}}
+@media(min-width:1000px){#app-screen{padding:0 16px 32px 236px;max-width:1200px}.tab-bar{top:14px;bottom:14px;left:max(16px,calc(50vw - 590px));transform:none;width:204px;flex-direction:column;overflow-y:auto}.tab-bar button{flex-direction:row;justify-content:flex-start;gap:12px;padding:12px 14px;font-size:14px}.toast{bottom:24px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+.schedule-row.now .schedule-info::before{content:'Идёт сейчас';display:block;color:var(--accent);font-weight:700;font-size:13px}
+</style>
+<script>
+(function () {
+  var baseEl = el, baseTabs = buildTabBar;
+  // клавиатура для кликабельных строк
+  el = function (tag, attrs, children) {
+    var n = baseEl(tag, attrs, children);
+    if (/\bclickable\b|subject-row|week-item(\s|$)|popover-item/.test(n.className)) {
+      n.tabIndex = 0;
+      n.setAttribute('role', 'button');
+      n.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); n.click(); }
+      });
+    }
+    return n;
+  };
+  // подписи в меню
+  buildTabBar = function () {
+    baseTabs();
+    var tabs = getTabs();
+    document.querySelectorAll('#tab-bar button').forEach(function (b, i) {
+      b.appendChild(baseEl('span', { text: tabs[i].label }));
+    });
+  };
+  function enhance() {
+    var tab = state.currentTab;
+    if (tab === 'services') {
+      var g = main.querySelector(':scope > .group');
+      if (g) g.classList.add('services');
+    }
+    if (tab === 'journal' || tab === 'working') {
+      var bar = main.querySelector('.journal-toolbar');
+      if (bar && !main.querySelector('.legend')) {
+        var legend = baseEl('div', { class: 'legend' });
+        [['absent','Н','не был'], ['excused','У','уважительная'], ['drone','С','БПЛА']].forEach(function (x) {
+          legend.appendChild(baseEl('span', {}, [baseEl('b', { class: 'status-badge ' + x[0], text: x[1] }), x[2]]));
+        });
+        bar.after(legend);
+      }
+    }
+    if (tab === 'home') {
+      var d = new Date();
+      var now = d.getHours() * 60 + d.getMinutes();
+      function mins(s) { var p = s.split(':'); return p[0] * 60 + +p[1]; }
+      main.querySelectorAll('.schedule-row').forEach(function (row) {
+        var a = row.querySelector('.schedule-time-main'), z = row.querySelector('.schedule-time-sub');
+        if (a && z) row.classList.toggle('now', now >= mins(a.textContent) && now <= mins(z.textContent));
+      });
+    }
+  }
+  new MutationObserver(enhance).observe(main, { childList: true, subtree: true });
+})();
+</script>
 </body>
 </html>
