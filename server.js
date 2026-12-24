@@ -450,11 +450,35 @@ app.get('/api/groups/:code/stats', auth, async (req, res) => {
   res.json({ groupPercent, totals: { absent: totalAbsent, excused: totalExcused, drone: totalDrone }, students: perStudent });
 });
 
+// Хелпер: доступ к расписанию группы
+async function canViewGroupSchedule(user, code) {
+  // Студент/староста — только своя группа
+  if (user.role === 'student' || user.role === 'starosta') {
+    return user.group === code;
+  }
+  // Преподаватель/куратор — любая группа (для поиска и просмотра)
+  if (user.role === 'teacher' || user.role === 'curator') {
+    return true;
+  }
+  // Админ — любая
+  if (user.role === 'admin') {
+    return true;
+  }
+  return false;
+}
+
 app.get('/api/groups/:code/schedule', auth, async (req, res) => {
   const code = req.params.code;
+
+  if (!(await canViewGroupSchedule(req.user, code))) {
+    return res.status(403).json({ error: 'Нет доступа к расписанию этой группы' });
+  }
+
   const data = await readJSON('schedule.json');
   const groupSchedule = data?.schedule?.[code];
-  if (!groupSchedule) return res.status(404).json({ error: 'Расписание не найдено' });
+  if (!groupSchedule) {
+    return res.status(404).json({ error: 'Расписание для этой группы не загружено' });
+  }
 
   const offset = parseInt(req.query.offset) || 0;
   const now = new Date();
@@ -473,7 +497,9 @@ app.get('/api/groups/:code/schedule', auth, async (req, res) => {
   const lessons = groupSchedule.weeks[String(weekNumber)] || [];
 
   res.json({
-    weekNumber, offset,
+    group: code,
+    weekNumber,
+    offset,
     weekStartDate: weekStart.toISOString().slice(0, 10),
     weekEndDate: weekEnd.toISOString().slice(0, 10),
     days: lessons,
