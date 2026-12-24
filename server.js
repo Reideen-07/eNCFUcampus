@@ -1065,15 +1065,31 @@ app.get('/api/all-groups', auth, async (req, res) => {
 app.get('/api/search', auth, async (req, res) => {
   const q = (req.query.q || '').toLowerCase().trim();
   if (q.length < 2) return res.json({ groups: [], teachers: [] });
+
   const { groups } = await readJSON('groups.json');
   const { users } = await readJSON('users.json');
-  const foundGroups = (groups || []).filter(g => (g.code + ' ' + (g.name || '')).toLowerCase().indexOf(q) !== -1);
+  const facultiesData = await readJSON('faculties.json');
+  const faculties = facultiesData?.faculties || [];
+
+  const foundGroups = (groups || [])
+    .filter(g => (g.code + ' ' + (g.name || '')).toLowerCase().indexOf(q) !== -1)
+    .map(g => {
+      const fac = g.faculty ? faculties.find(f => f.id === g.faculty) : null;
+      return {
+        code: g.code,
+        name: g.name || '',
+        course: g.course || null,
+        facultyId: g.faculty || null,
+        facultyName: fac?.shortName || fac?.name || ''
+      };
+    });
+
   const foundTeachers = (users || [])
     .filter(u => (u.role === 'teacher' || u.role === 'curator') && u.fullName.toLowerCase().indexOf(q) !== -1)
     .map(u => ({ id: u.id, fullName: u.fullName, faculty: u.faculty, bio: u.bio }));
+
   res.json({ groups: foundGroups, teachers: foundTeachers });
 });
-
 // === ПРЕДМЕТЫ / ОБЩЕЖИТИЯ / ССЫЛКИ ===
 app.get('/api/groups/:code/subjects', auth, async (req, res) => {
   const data = await readJSON('subjects.json');
